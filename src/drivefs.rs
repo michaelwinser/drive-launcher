@@ -117,10 +117,6 @@ pub fn get_file_id(
         })
         .collect();
 
-    if path_components.is_empty() {
-        return Err(DriveFsError::FileNotFound("Empty path".to_string()));
-    }
-
     // Open database in read-only mode to avoid locking issues
     let conn = Connection::open_with_flags(
         db_path,
@@ -133,31 +129,37 @@ pub fn get_file_id(
 
 /// Traverse the folder hierarchy in the database to find the file ID
 fn traverse_path(conn: &Connection, path_components: &[&str]) -> Result<String, DriveFsError> {
-    // Start from the root - find items with no parent (root level)
-    // In DriveFS, "My Drive" is typically the root
+    // Start from root level (items with parent=None)
+    // First component should be "My Drive" or "Shared drives"
+
+    if path_components.is_empty() {
+        return Err(DriveFsError::FileNotFound("Empty path".to_string()));
+    }
 
     let mut current_stable_id: Option<i64> = None;
 
     for (i, component) in path_components.iter().enumerate() {
         let is_last = i == path_components.len() - 1;
 
-        let query = if current_stable_id.is_none() {
-            // Find root-level item (items not in stable_parents or with special root parent)
-            format!(
-                r#"
+        let result: Option<(i64, String, bool)> = if current_stable_id.is_none() {
+            // Look for root-level items (parent=None)
+            let query = r#"
                 SELECT i.stable_id, i.id, i.is_folder
                 FROM items i
                 LEFT JOIN stable_parents sp ON i.stable_id = sp.item_stable_id
                 WHERE i.local_title = ?1
                   AND i.trashed = 0
-                  AND (sp.parent_stable_id IS NULL OR sp.parent_stable_id = 0)
+                  AND sp.parent_stable_id IS NULL
                 ORDER BY i.stable_id
                 LIMIT 1
-                "#
-            )
+            "#;
+
+            conn.query_row(query, [*component], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+            }).ok()
         } else {
-            format!(
-                r#"
+            // Look for this component as a child of current_stable_id
+            let query = r#"
                 SELECT i.stable_id, i.id, i.is_folder
                 FROM items i
                 JOIN stable_parents sp ON i.stable_id = sp.item_stable_id
@@ -166,29 +168,24 @@ fn traverse_path(conn: &Connection, path_components: &[&str]) -> Result<String, 
                   AND sp.parent_stable_id = ?2
                 ORDER BY i.stable_id
                 LIMIT 1
-                "#
-            )
-        };
+            "#;
 
-        let result: Option<(i64, String, bool)> = if current_stable_id.is_none() {
-            conn.query_row(&query, [*component], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
-            })
-            .ok()
-        } else {
-            conn.query_row(&query, rusqlite::params![*component, current_stable_id.unwrap()], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
-            })
-            .ok()
+            conn.query_row(
+                query,
+                rusqlite::params![*component, current_stable_id.unwrap()],
+                |row| {
+                    Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+                }
+            ).ok()
         };
 
         match result {
             Some((stable_id, cloud_id, is_folder)) => {
                 if is_last {
-                    // Found the file
+                    // Found the target file/folder
                     return Ok(cloud_id);
                 } else if is_folder {
-                    // Continue traversing
+                    // Continue traversing into this folder
                     current_stable_id = Some(stable_id);
                 } else {
                     // Expected folder but found file

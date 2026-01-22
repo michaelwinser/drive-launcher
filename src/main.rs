@@ -15,9 +15,10 @@ fn main() {
         eprintln!();
         eprintln!("Examples:");
         eprintln!("  {} \"G:\\My Drive\\report.docx\"", args[0]);
-        eprintln!("  {} \"G:\\My Drive\\report.docx\" \"G:\\My Drive\"", args[0]);
+        eprintln!("  {} \"G:\\My Drive\\Taxes\\2024\\return.xlsx\"", args[0]);
+        eprintln!("  {} \"G:\\Shared drives\\Team\\file.pptx\"", args[0]);
         eprintln!();
-        eprintln!("If drive-mount-path is not specified, defaults to G:\\My Drive");
+        eprintln!("If drive-mount-path is not specified, defaults to G:\\");
         process::exit(1);
     }
 
@@ -73,12 +74,12 @@ fn run(file_path: &Path, drive_mount: &Path) -> Result<(), Box<dyn std::error::E
 fn default_drive_mount() -> PathBuf {
     #[cfg(target_os = "windows")]
     {
-        PathBuf::from("G:\\My Drive")
+        PathBuf::from("G:\\")
     }
 
     #[cfg(target_os = "macos")]
     {
-        PathBuf::from("/Volumes/GoogleDrive/My Drive")
+        PathBuf::from("/Volumes/GoogleDrive")
     }
 
     #[cfg(target_os = "linux")]

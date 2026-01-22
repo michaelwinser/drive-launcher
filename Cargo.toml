@@ -10,6 +10,10 @@ open = "5"
 thiserror = "2"
 dirs = "5"
 
+[[bin]]
+name = "inspect_db"
+path = "src/bin/inspect_db.rs"
+
 [profile.release]
 panic = "abort"
 codegen-units = 1
