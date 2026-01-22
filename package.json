@@ -1,0 +1,16 @@
+{
+  "name": "drive-launcher",
+  "version": "0.1.0",
+  "description": "Launch Google Docs/Sheets/Slides from local Google Drive files",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2"
+  }
+}

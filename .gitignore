@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Rust build artifacts
+target/
+src-tauri/target/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Build outputs
+dist/
