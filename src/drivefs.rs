@@ -101,12 +101,31 @@ pub fn get_file_id(
     drive_mount_path: &Path,
     db_path: &Path,
 ) -> Result<String, DriveFsError> {
-    // Get relative path from the drive mount
+    // Normalize paths for case-insensitive comparison on Windows
+    #[cfg(target_os = "windows")]
+    let relative_path = {
+        let local_str = local_path.to_string_lossy().to_lowercase();
+        let mount_str = drive_mount_path.to_string_lossy().to_lowercase();
+
+        if !local_str.starts_with(&mount_str) {
+            return Err(DriveFsError::NotInDrivePath);
+        }
+
+        // Get the part after the mount point using the original path
+        let suffix_len = mount_str.len();
+        let original_str = local_path.to_string_lossy();
+        let relative_str = original_str[suffix_len..].trim_start_matches('\\').trim_start_matches('/');
+        PathBuf::from(relative_str)
+    };
+
+    #[cfg(not(target_os = "windows"))]
     let relative_path = local_path
         .strip_prefix(drive_mount_path)
-        .map_err(|_| DriveFsError::NotInDrivePath)?;
+        .map_err(|_| DriveFsError::NotInDrivePath)?
+        .to_path_buf();
 
     let path_components: Vec<&str> = relative_path
+        .as_path()
         .components()
         .filter_map(|c| {
             if let std::path::Component::Normal(s) = c {
