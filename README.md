@@ -1,62 +1,36 @@
 # Drive Launcher
 
-A Tauri application that opens local Google Drive files in Google Docs, Sheets, or Slides.
+A simple Rust CLI that opens local Google Drive files in Google Docs, Sheets, or Slides.
 
 ## How It Works
 
-1. Reads the Google Drive for Desktop local SQLite database (`metadata_sqlite_db`)
+1. Reads the Google Drive for Desktop local SQLite database
 2. Maps local file paths to Google Drive file IDs
 3. Opens the appropriate Google Workspace URL in your browser
 
-## Development
+## Building
 
-### Prerequisites
+Requires Rust toolchain. Install from https://rustup.rs/
 
-- Node.js 18+
-- Rust toolchain (stable)
-- Google Drive for Desktop installed and syncing
+```powershell
+# Debug build
+cargo build
 
-### Using DevContainer (Recommended)
-
-Open this folder in VS Code and use "Reopen in Container" for a fully configured development environment.
-
-### Local Development
-
-```bash
-# Install dependencies
-npm install
-
-# Run in development mode
-npm run tauri dev
-
-# Build for production
-npm run tauri build
+# Release build (smaller, optimized)
+cargo build --release
 ```
 
-## Project Structure
+The binary will be at `target/release/drive-launcher.exe`
 
+## Usage
+
+```powershell
+# Basic usage (assumes G:\My Drive as mount point)
+drive-launcher.exe "G:\My Drive\Documents\report.docx"
+
+# Specify custom mount point
+drive-launcher.exe "H:\My Drive\report.xlsx" "H:\My Drive"
 ```
-drive-launcher/
-├── .devcontainer/          # Development container config
-├── src/                    # Frontend (HTML/JS)
-│   ├── index.html
-│   └── main.js
-├── src-tauri/              # Rust backend
-│   ├── src/
-│   │   ├── main.rs         # Entry point
-│   │   ├── lib.rs          # Tauri commands
-│   │   ├── drivefs.rs      # SQLite database reader
-│   │   └── launcher.rs     # URL builder
-│   ├── Cargo.toml
-│   └── tauri.conf.json
-└── package.json
-```
-
-## Configuration
-
-The app needs to know your Google Drive mount path:
-- **Windows**: Typically `G:\My Drive` or similar
-- **macOS**: `/Volumes/GoogleDrive/My Drive`
 
 ## Supported File Types
 
@@ -66,13 +40,25 @@ The app needs to know your Google Drive mount path:
 | .xlsx, .xls, .ods, .csv | Google Sheets |
 | .pptx, .ppt, .odp | Google Slides |
 
-## Cross-Compiling for Windows
+## Project Structure
 
-From the devcontainer:
-
-```bash
-npm run tauri build -- --target x86_64-pc-windows-gnu
 ```
+src/
+├── main.rs       # CLI entry point
+├── drivefs.rs    # Reads DriveFS SQLite database
+└── launcher.rs   # Maps extensions to apps, opens URLs
+```
+
+## Setting as Default File Handler
+
+To open .docx files with this app by default:
+
+1. Right-click a .docx file → "Open with" → "Choose another app"
+2. Select "More apps" → "Look for another app on this PC"
+3. Navigate to `drive-launcher.exe`
+4. Check "Always use this app"
+
+Repeat for .xlsx and .pptx files.
 
 ## License
 
